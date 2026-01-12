@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>图书归还 - 图书馆管理系统</title>
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <style>
+    body { display: flex; }
+    .sidebar { width: 250px; background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%); color: white; padding: 20px; min-height: 100vh; overflow-y: auto; }
+    .sidebar-logo { text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+    .sidebar-logo h2 { font-size: 18px; margin: 10px 0; }
+    .sidebar-nav { list-style: none; }
+    .sidebar-nav-item { margin-bottom: 10px; }
+    .sidebar-nav-item a { display: block; padding: 12px 15px; color: #ecf0f1; border-radius: 4px; transition: all 0.3s; font-size: 14px; }
+    .sidebar-nav-item a:hover, .sidebar-nav-item a.active { background-color: #3498db; color: white; }
+    .sidebar-section { margin-top: 25px; }
+    .sidebar-section-title { font-size: 12px; color: #95a5a6; text-transform: uppercase; padding-left: 15px; margin-bottom: 10px; }
+    .main-container { flex: 1; display: flex; flex-direction: column; }
+    .header { background: white; padding: 20px 30px; border-bottom: 1px solid #ecf0f1; display: flex; justify-content: space-between; align-items: center; }
+    .header-right { display: flex; gap: 20px; align-items: center; }
+    .logout-btn { padding: 8px 15px; background-color: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
+    .logout-btn:hover { background-color: #c0392b; }
+    .content { flex: 1; padding: 30px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <div id="loader" class="loader"></div>
+
+  <div class="sidebar">
+    <div class="sidebar-logo"><h2>📚 图书馆</h2></div>
+    <ul class="sidebar-nav">
+      <li class="sidebar-nav-item"><a href="../dashboard.html">首页</a></li>
+    </ul>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">读者管理</div>
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-item"><a href="reader.html">📖 读者信息</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">图书管理</div>
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-item"><a href="publisher.html">🏢 出版社</a></li>
+        <li class="sidebar-nav-item"><a href="book.html">📕 图书信息</a></li>
+        <li class="sidebar-nav-item"><a href="inventory.html">📦 馆藏信息</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">借阅管理</div>
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-item"><a href="borrow.html">📤 图书借阅</a></li>
+        <li class="sidebar-nav-item"><a href="return.html" class="active">📥 图书归还</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">财务管理</div>
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-item"><a href="fine.html">💰 罚款管理</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="main-container">
+    <div class="header">
+      <h1>图书归还管理</h1>
+      <div class="header-right">
+        <button class="logout-btn" onclick="logout()">登出</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="card">
+        <div class="card-header">
+          <h3>归还记录</h3>
+          <button class="btn btn-primary" onclick="openReturnModal()">+ 新建归还</button>
+        </div>
+
+        <div class="search-bar">
+          <div class="form-group">
+            <label>读者名称</label>
+            <input type="text" id="searchReader" placeholder="输入读者名称">
+          </div>
+          <button class="btn btn-primary" onclick="search()">🔍 查询</button>
+          <button class="btn" onclick="resetSearch()">重置</button>
+        </div>
+
+        <div class="table-wrapper">
+          <table id="dataTable">
+            <thead>
+              <tr>
+                <th>归还编号</th>
+                <th>读者</th>
+                <th>图书</th>
+                <th>借阅天数</th>
+                <th>归还日期</th>
+                <th>是否超期</th>
+               
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="pagination"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="returnModal" class="modal">
+    <div class="modal-content" style="max-width: 500px;">
+      <div class="modal-header">
+        <h2>新建归还</h2>
+        <button class="modal-close" onclick="closeReturnModal()">&times;</button>
+      </div>
+      <form id="returnForm">
+        <div class="form-group">
+          <label for="borrowId">选择借阅记录 <span class="required">*</span></label>
+          <select id="borrowId" name="borrowId" required></select>
+        </div>
+        <div class="form-group">
+          <label for="returnDate">归还日期 <span class="required">*</span></label>
+          <input type="date" id="returnDate" name="returnDate" required>
+        </div>
+        <div class="form-group">
+          <label for="condition">图书状态 <span class="required">*</span></label>
+          <select id="condition" name="condition" required>
+            <option value="">-- 请选择 --</option>
+            <option value="good">完好</option>
+            <option value="damaged">损坏</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="damageDescription">损坏说明</label>
+          <textarea id="damageDescription" name="damageDescription" rows="3" placeholder="如果图书损坏，请说明损坏情况"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" onclick="closeReturnModal()">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script>
+    if (!checkLogin()) throw new Error('未登录');
+    let currentPage = 1, totalCount = 0, borrows = [];
+
+    async function init() {
+      showLoading();
+      await loadBorrows();
+      await load();
+      hideLoading();
+    }
+
+    async function loadBorrows() {
+      const result = await API.request('GET', '/borrows?status="借阅中"&limit=1000');
+      if (result && result.code === 200) {
+        // 适配两种返回格式
+        const borrowList = Array.isArray(result.data) ? result.data : (result.data?.data || []);
+        // 过滤出借阅中的记录
+        borrows = borrowList.filter(b => b.BorrowStatus === '借阅中');
+        
+        console.log('借阅记录:', borrows); // 调试输出
+        
+        const select = document.getElementById('borrowId');
+        select.innerHTML = '<option value="">-- 请选择 --</option>';
+        
+        if (borrows && borrows.length > 0) {
+          borrows.forEach(b => {
+            const option = document.createElement('option');
+            option.value = b.RecordId;
+            option.textContent = (b.Reader?.Name || '') + ' - ' + (b.BookCopy?.Book?.Title || '');
+            select.appendChild(option);
+          });
+        } else {
+          console.warn('没有借阅中的记录');
+        }
+      } else {
+        console.error('加载借阅记录失败:', result);
+      }
+    }
+    
+    async function load() {
+      // 获取搜索条件
+      const searchReader = document.getElementById('searchReader').value;
+      
+      const result = await API.getReturns(currentPage, CONFIG.PAGE_SIZE, searchReader);
+      if (result && result.code === 200) {
+        totalCount = result.data?.total || 0;
+        renderTable(result.data?.data || []);
+        renderPagination();
+      } else {
+        showMessage(result?.message || '加载数据失败', 'error');
+        renderTable([]);
+      }
+    }
+
+    function renderTable(data) {
+      const tbody = document.querySelector('#dataTable tbody');
+      tbody.innerHTML = '';
+      if (data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 20px;">暂无数据</td></tr>';
+        return;
+      }
+      data.forEach(item => {
+        const tr = document.createElement('tr');
+        const borrowDays = getDaysDiff(item.BorrowData, item.ReturnDate || new Date());
+        const isOverdue = item.ReturnDate && new Date(item.ReturnDate) > new Date(item.DueDate);
+        const overdueDays = isOverdue ? getDaysDiff(item.DueDate, item.ReturnDate) : 0;
+        const overdueDisplay = isOverdue ? `<span style="color: red;">是(${overdueDays}天)</span>` : '否';
+        
+       
+  
+        
+        tr.innerHTML = `
+          <td>${item.RecordId}</td>
+          <td>${item.Reader?.Name || '-'}</td>
+          <td>${item.BookCopy?.Book?.Title || '-'}</td>
+          <td>${borrowDays}</td>
+          <td>${formatDateToRFC3339(item.ReturnDate)}</td>
+          <td>${overdueDisplay}</td>
+         
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderPagination() {
+      const pageSize = CONFIG.PAGE_SIZE;
+      const totalPages = Math.ceil(totalCount / pageSize);
+      const container = document.getElementById('pagination');
+      let html = '<div class="pagination">';
+      if (currentPage > 1) html += `<button class="btn btn-small" onclick="changePage(${currentPage - 1})">上一页</button>`;
+      html += `<span class="page-info">第 ${currentPage} / ${totalPages} 页 (共 ${totalCount} 条)</span>`;
+      if (currentPage < totalPages) html += `<button class="btn btn-small" onclick="changePage(${currentPage + 1})">下一页</button>`;
+      html += '</div>';
+      container.innerHTML = html;
+    }
+
+    function changePage(page) { currentPage = page; showLoading(); load().then(() => hideLoading()); }
+    function search() { currentPage = 1; showLoading(); load().then(() => hideLoading()); }
+    function resetSearch() { document.getElementById('searchReader').value = ''; currentPage = 1; showLoading(); load().then(() => hideLoading()); }
+    
+    async function openReturnModal() {
+      // 先重新加载借阅记录，确保数据是最新的
+      showLoading();
+      await loadBorrows();
+      hideLoading();
+      
+      // 检查是否有可归还的记录
+      if (borrows.length === 0) {
+        showMessage('暂无可归还的借阅记录', 'warning');
+        return;
+      }
+      
+      document.getElementById('returnForm').reset();
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('returnDate').value = today;
+      document.getElementById('returnModal').classList.add('show');
+    }
+    
+    function closeReturnModal() {
+      document.getElementById('returnModal').classList.remove('show');
+    }
+
+    document.getElementById('returnForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const recordIdValue = document.getElementById('borrowId').value;
+      const returnDateValue = document.getElementById('returnDate').value;
+      const conditionValue = document.getElementById('condition').value;
+      const damageDescValue = document.getElementById('damageDescription').value;
+      
+      // 验证必填项
+      if (!recordIdValue || !returnDateValue || !conditionValue) {
+        showMessage('请填写完整信息', 'error');
+        return;
+      }
+      
+      const data = {
+        RecordId: parseInt(recordIdValue),
+        ReturnDate: formatDateToRFC3339(returnDateValue),
+        Condition: conditionValue,
+        DamageDescription: damageDescValue || ''
+      };
+      
+      console.log('提交归还数据:', data);
+      
+      showLoading();
+      const result = await API.addReturn(data);
+      hideLoading();
+      
+      console.log('归还结果:', result);
+      
+      if (result && result.code === 200) {
+        showMessage('归还成功', 'success');
+        closeReturnModal();
+        await loadBorrows();
+        load();
+      } else {
+        showMessage(result?.message || '归还失败', 'error');
+      }
+    });
+
+    async function logout() {
+      if (confirm('确定要登出吗？')) { await API.logout(); clearToken(); window.location.href = '../index.html'; }
+    }
+
+    document.getElementById('returnModal').addEventListener('click', (e) => { if (e.target.id === 'returnModal') closeReturnModal(); });
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>图书借阅 - 图书馆管理系统</title>
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <style>
+    body { display: flex; }
+    .sidebar { width: 250px; background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%); color: white; padding: 20px; min-height: 100vh; overflow-y: auto; }
+    .sidebar-logo { text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+    .sidebar-logo h2 { font-size: 18px; margin: 10px 0; }
+    .sidebar-nav { list-style: none; }
+    .sidebar-nav-item { margin-bottom: 10px; }
+    .sidebar-nav-item a { display: block; padding: 12px 15px; color: #ecf0f1; border-radius: 4px; transition: all 0.3s; font-size: 14px; }
+    .sidebar-nav-item a:hover, .sidebar-nav-item a.active { background-color: #3498db; color: white; }
+    .sidebar-section { margin-top: 25px; }
+    .sidebar-section-title { font-size: 12px; color: #95a5a6; text-transform: uppercase; padding-left: 15px; margin-bottom: 10px; }
+    .main-container { flex: 1; display: flex; flex-direction: column; }
+    .header { background: white; padding: 20px 30px; border-bottom: 1px solid #ecf0f1; display: flex; justify-content: space-between; align-items: center; }
+    .header-right { display: flex; gap: 20px; align-items: center; }
+    .logout-btn { padding: 8px 15px; background-color: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
+    .logout-btn:hover { background-color: #c0392b; }
+    .content { flex: 1; padding: 30px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <div id="loader" class="loader"></div>
+
+  <div class="sidebar">
+    <div class="sidebar-logo"><h2>📚 图书馆</h2></div>
+    <ul class="sidebar-nav">
+      <li class="sidebar-nav-item"><a href="../dashboard.html">首页</a></li>
+    </ul>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">读者管理</div>
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-item"><a href="reader.html">📖 读者信息</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">图书管理</div>
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-item"><a href="publisher.html">🏢 出版社</a></li>
+        <li class="sidebar-nav-item"><a href="book.html">📕 图书信息</a></li>
+        <li class="sidebar-nav-item"><a href="inventory.html">📦 馆藏信息</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">借阅管理</div>
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-item"><a href="borrow.html" class="active">📤 图书借阅</a></li>
+        <li class="sidebar-nav-item"><a href="return.html">📥 图书归还</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">财务管理</div>
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-item"><a href="fine.html">💰 罚款管理</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="main-container">
+    <div class="header">
+      <h1>图书借阅管理</h1>
+      <div class="header-right">
+        <button class="logout-btn" onclick="logout()">登出</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="card">
+        <div class="card-header">
+          <h3>借阅记录</h3>
+          <button class="btn btn-primary" onclick="openBorrowModal()">+ 新建借阅</button>
+        </div>
+
+        <div class="search-bar">
+          <div class="form-group">
+            <label>读者名称</label>
+            <input type="text" id="searchReader" placeholder="输入读者名称">
+          </div>
+          <button class="btn btn-primary" onclick="search()">🔍 查询</button>
+          <button class="btn" onclick="resetSearch()">重置</button>
+        </div>
+
+        <div class="table-wrapper">
+          <table id="dataTable">
+            <thead>
+              <tr>
+                <th>借阅编号</th>
+                <th>读者</th>
+                <th>图书</th>
+                <th>借阅日期</th>
+                <th>应还日期</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="pagination"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="borrowModal" class="modal">
+    <div class="modal-content" style="max-width: 500px;">
+      <div class="modal-header">
+        <h2>新建借阅</h2>
+        <button class="modal-close" onclick="closeBorrowModal()">&times;</button>
+      </div>
+      <form id="borrowForm">
+        <div class="form-group">
+          <label for="readerId">读者 <span class="required">*</span></label>
+          <select id="readerId" name="readerId" required></select>
+        </div>
+        <div class="form-group">
+          <label for="inventoryId">图书 <span class="required">*</span></label>
+          <select id="inventoryId" name="inventoryId" required></select>
+        </div>
+        <div class="form-group">
+          <label for="borrowDate">借阅日期 <span class="required">*</span></label>
+          <input type="date" id="borrowDate" name="borrowDate" required>
+        </div>
+        
+        <div class="modal-footer">
+          <button type="button" class="btn" onclick="closeBorrowModal()">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script>
+    if (!checkLogin()) throw new Error('未登录');
+    let currentPage = 1, totalCount = 0, readers = [], inventories = [];
+
+    async function init() {
+      showLoading();
+      await loadReaders();
+      await loadInventories();
+      await load();
+      hideLoading();
+    }
+
+    async function loadReaders() {
+      const result = await API.getReaders(1, 1000); // 传递参数获取所有读者
+      if (result && result.code === 200) {
+        const readerList = result.data?.list || result.data?.data || [];
+        readers = readerList;
+        console.log('读者列表:', readers);
+        const select = document.getElementById('readerId');
+        select.innerHTML = '<option value="">-- 请选择 --</option>';
+        readers.forEach(r => {
+          const option = document.createElement('option');
+          option.value = r.ReaderId;
+          option.textContent = `${r.Name} (ID: ${r.ReaderId})`; // 显示读者名称和ID，方便调试
+          select.appendChild(option);
+        });
+      }
+    }
+
+    async function loadInventories() {
+      // 移除状态参数中的引号，直接传递中文
+      const result = await API.request('GET', '/inventory?limit=1000');
+      if (result && result.code === 200) {
+        const inventoryList = Array.isArray(result.data) ? result.data : (result.data?.data || []);
+        // 过滤出在馆可借的图书
+        inventories = inventoryList.filter(i => i.BookStatus === '在馆可借');
+        console.log('可借馆藏:', inventories);
+        const select = document.getElementById('inventoryId');
+        select.innerHTML = '<option value="">-- 请选择 --</option>';
+        inventories.forEach(i => {
+          const option = document.createElement('option');
+          option.value = i.CopyId;
+          option.textContent = `${i.Book?.Title || '未知'} (编号: ${i.CopyId})`;
+          select.appendChild(option);
+        });
+      }
+    }
+    
+    async function load() {
+      // 获取搜索条件
+      const searchReader = document.getElementById('searchReader').value;
+      
+      const result = await API.getBorrows(currentPage, CONFIG.PAGE_SIZE, searchReader);
+      if (result && result.code === 200) {
+        totalCount = result.data?.total || 0;
+        renderTable(result.data?.data || []);
+        renderPagination();
+      } else {
+        showMessage(result?.message || '加载数据失败', 'error');
+        renderTable([]);
+      }
+    }
+
+    function renderTable(data) {
+      const tbody = document.querySelector('#dataTable tbody');
+      tbody.innerHTML = '';
+      if (data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 20px;">暂无数据</td></tr>';
+        return;
+      }
+      data.forEach(item => {
+        const tr = document.createElement('tr');
+        const statusMap = {
+          '借阅中': 'borrowed',
+          '已归还': 'returned',
+          '逾期归还': 'overdue',
+          '遗失': 'lost'
+        };
+        tr.innerHTML = `
+          <td>${item.RecordId}</td>
+          <td>${item.Reader?.Name || '-'}</td>
+          <td>${item.BookCopy?.Book?.Title || '-'}</td>
+          <td>${formatDate(item.BorrowData)}</td>
+          <td>${formatDate(item.DueDate)}</td>
+          <td>${getStatusBadge(statusMap[item.BorrowStatus] || 'borrowed')}</td>
+          <td class="table-actions">
+            ${item.BorrowStatus === '借阅中' ? `<button class="btn btn-danger btn-small" onclick="del(${item.RecordId})">取消借阅</button>` : '-'}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderPagination() {
+      const pageSize = CONFIG.PAGE_SIZE;
+      const totalPages = Math.ceil(totalCount / pageSize);
+      const container = document.getElementById('pagination');
+      let html = '<div class="pagination">';
+      if (currentPage > 1) html += `<button class="btn btn-small" onclick="changePage(${currentPage - 1})">上一页</button>`;
+      html += `<span class="page-info">第 ${currentPage} / ${totalPages} 页 (共 ${totalCount} 条)</span>`;
+      if (currentPage < totalPages) html += `<button class="btn btn-small" onclick="changePage(${currentPage + 1})">下一页</button>`;
+      html += '</div>';
+      container.innerHTML = html;
+    }
+
+    function changePage(page) { currentPage = page; showLoading(); load().then(() => hideLoading()); }
+    function search() { currentPage = 1; showLoading(); load().then(() => hideLoading()); }
+    function resetSearch() { document.getElementById('searchReader').value = ''; currentPage = 1; showLoading(); load().then(() => hideLoading()); }
+    async function openBorrowModal() { 
+      // 先重新加载最新的读者和馆藏数据
+      showLoading();
+      await loadReaders();
+      await loadInventories();
+      hideLoading();
+      
+      // 检查是否有可用数据
+      if (readers.length === 0) {
+        showMessage('暂无读者数据', 'warning');
+        return;
+      }
+      if (inventories.length === 0) {
+        showMessage('暂无可借图书', 'warning');
+        return;
+      }
+      
+      // 先显示模态框，再重置表单（重置会清空 select）
+      document.getElementById('borrowModal').classList.add('show');
+      document.getElementById('borrowForm').reset(); 
+      const today = new Date().toISOString().split('T')[0]; 
+      document.getElementById('borrowDate').value = today;
+      
+      // 重置后重新设置默认值
+      document.getElementById('readerId').selectedIndex = 0;
+      document.getElementById('inventoryId').selectedIndex = 0;
+    }
+    function closeBorrowModal() { document.getElementById('borrowModal').classList.remove('show'); }
+
+    document.getElementById('borrowForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      // 获取表单值
+      const readerIdValue = document.getElementById('readerId').value;
+      const copyIdValue = document.getElementById('inventoryId').value;
+      const borrowDateValue = document.getElementById('borrowDate').value;
+      
+      
+      // 调试输出
+      console.log('表单值:', {
+        readerId: readerIdValue,
+        copyId: copyIdValue,
+        borrowDate: borrowDateValue,
+        
+      });
+      
+      // 验证必填项
+      if (!readerIdValue || !copyIdValue || !borrowDateValue) {
+        showMessage('请填写完整信息', 'error');
+        return;
+      }
+      
+      const data = {
+        ReaderId: parseInt(readerIdValue),
+        CopyId: parseInt(copyIdValue),
+        BorrowData: formatDateToRFC3339(borrowDateValue),
+      
+      };
+      
+      console.log('提交数据:', data);
+      
+      showLoading();
+      const result = await API.addBorrow(data);
+      hideLoading();
+      
+      console.log('API 返回:', result);
+      
+      if (result && result.code === 200) { 
+        showMessage('借阅成功', 'success'); 
+        closeBorrowModal(); 
+        await loadInventories(); // 重新加载可借图书列表
+        load(); // 刷新借阅记录列表
+      } else {
+        showMessage(result?.message || '借阅失败', 'error');
+      }
+    });
+
+    async function del(id) {
+      if (!confirm('确定要取消该借阅吗？')) return;
+      showLoading();
+      const result = await API.request('DELETE', `/borrows/${id}`);
+      hideLoading();
+      if (result && result.code === 200) { showMessage('取消成功', 'success'); load(); }
+    }
+
+    async function logout() {
+      if (confirm('确定要登出吗？')) { await API.logout(); clearToken(); window.location.href = '../index.html'; }
+    }
+
+    document.getElementById('borrowModal').addEventListener('click', (e) => { if (e.target.id === 'borrowModal') closeBorrowModal(); });
+    init();
+  </script>
+</body>
+</html>

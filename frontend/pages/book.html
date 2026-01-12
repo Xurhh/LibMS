@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>图书管理 - 图书馆管理系统</title>
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <style>
+    body {
+      display: flex;
+    }
+    .sidebar {
+      width: 250px;
+      background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%);
+      color: white;
+      padding: 20px;
+      min-height: 100vh;
+      overflow-y: auto;
+    }
+    .sidebar-logo {
+      text-align: center;
+      margin-bottom: 30px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .sidebar-logo h2 {
+      font-size: 18px;
+      margin: 10px 0;
+    }
+    .sidebar-nav {
+      list-style: none;
+    }
+    .sidebar-nav-item {
+      margin-bottom: 10px;
+    }
+    .sidebar-nav-item a {
+      display: block;
+      padding: 12px 15px;
+      color: #ecf0f1;
+      border-radius: 4px;
+      transition: all 0.3s ease;
+      font-size: 14px;
+    }
+    .sidebar-nav-item a:hover,
+    .sidebar-nav-item a.active {
+      background-color: #3498db;
+      color: white;
+    }
+    .sidebar-section {
+      margin-top: 25px;
+    }
+    .sidebar-section-title {
+      font-size: 12px;
+      color: #95a5a6;
+      text-transform: uppercase;
+      padding-left: 15px;
+      margin-bottom: 10px;
+    }
+    .main-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .header {
+      background: white;
+      padding: 20px 30px;
+      border-bottom: 1px solid #ecf0f1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .header-right {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+    .logout-btn {
+      padding: 8px 15px;
+      background-color: #e74c3c;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .logout-btn:hover {
+      background-color: #c0392b;
+    }
+    .content {
+      flex: 1;
+      padding: 30px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="loader" class="loader"></div>
+
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <h2>📚 图书馆</h2>
+    </div>
+    <ul class="sidebar-nav">
+      <li class="sidebar-nav-item"><a href="../dashboard.html">首页</a></li>
+    </ul>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">读者管理</div>
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-item"><a href="reader.html">📖 读者信息</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">图书管理</div>
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-item"><a href="publisher.html">🏢 出版社</a></li>
+        <li class="sidebar-nav-item"><a href="book.html" class="active">📕 图书信息</a></li>
+        <li class="sidebar-nav-item"><a href="inventory.html">📦 馆藏信息</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">借阅管理</div>
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-item"><a href="borrow.html">📤 图书借阅</a></li>
+        <li class="sidebar-nav-item"><a href="return.html">📥 图书归还</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">财务管理</div>
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-item"><a href="fine.html">💰 罚款管理</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="main-container">
+    <div class="header">
+      <h1>图书基本信息管理</h1>
+      <div class="header-right">
+        <button class="logout-btn" onclick="logout()">登出</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="card">
+        <div class="card-header">
+          <h3>图书列表</h3>
+          <button class="btn btn-primary" onclick="openAddModal()">+ 添加图书</button>
+        </div>
+
+        <div class="search-bar">
+          <div class="form-group">
+            <label>图书标题</label>
+            <input type="text" id="searchTitle" placeholder="输入图书标题">
+          </div>
+          <div class="form-group">
+            <label>ISBN</label>
+            <input type="text" id="searchIsbn" placeholder="输入ISBN">
+          </div>
+          <button class="btn btn-primary" onclick="search()">🔍 查询</button>
+          <button class="btn" onclick="resetSearch()">重置</button>
+        </div>
+
+        <div class="table-wrapper">
+          <table id="dataTable">
+            <thead>
+              <tr>
+                <th>ISBN</th>
+                <th>标题</th>
+                <th>作者</th>
+                <th>出版社</th>
+                <th>价格</th>
+                <th>总数/可用</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div id="pagination"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 模态框 -->
+  <div id="dataModal" class="modal">
+    <div class="modal-content" style="max-width: 600px;">
+      <div class="modal-header">
+        <h2 id="modalTitle">添加图书</h2>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <form id="dataForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="isbn">ISBN <span class="required">*</span></label>
+            <input type="text" id="isbn" name="isbn" required>
+          </div>
+          <div class="form-group">
+            <label for="title">标题 <span class="required">*</span></label>
+            <input type="text" id="title" name="title" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="author">作者 <span class="required">*</span></label>
+            <input type="text" id="author" name="author" required>
+          </div>
+          <div class="form-group">
+            <label for="publisherId">出版社 <span class="required">*</span></label>
+            <select id="publisherId" name="publisherId" required></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="publishDate">出版日期</label>
+            <input type="date" id="publishDate" name="publishDate">
+          </div>
+          <div class="form-group">
+            <label for="price">价格</label>
+            <input type="number" id="price" name="price" step="0.01">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="totalQuantity">总数量 <span class="required">*</span></label>
+          <input type="number" id="totalQuantity" name="totalQuantity" min="1" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" onclick="closeModal()">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script>
+    if (!checkLogin()) throw new Error('未登录');
+
+    let currentPage = 1;
+    let totalCount = 0;
+    let editingId = null;
+    let publishers = [];
+
+    async function init() {
+      showLoading();
+      await loadPublishers();
+      await load();
+      hideLoading();
+    }
+
+    async function loadPublishers() {
+      const result = await API.request('GET', '/publishers?limit=1000');
+      if (result && result.code === 200) {
+        // 适配两种返回格式
+        const publisherList = Array.isArray(result.data) ? result.data : (result.data?.data || []);
+        publishers = publisherList;
+        const select = document.getElementById('publisherId');
+        select.innerHTML = '<option value="">-- 请选择 --</option>';
+        publishers.forEach(p => {
+          const option = document.createElement('option');
+          option.value = p.PublisherId;
+          option.textContent = p.PublisherName;
+          select.appendChild(option);
+        });
+      }
+    }
+
+    async function load() {
+      // 获取搜索条件
+      const searchTitle = document.getElementById('searchTitle').value;
+      const searchIsbn = document.getElementById('searchIsbn').value;
+      
+      const result = await API.getBooks(currentPage, CONFIG.PAGE_SIZE, searchTitle, searchIsbn);
+      if (result && result.code === 200) {
+        let bookList = [];
+        let total = 0;
+        
+        if (Array.isArray(result.data)) {
+          bookList = result.data;
+          total = result.data.length;
+        } else if (result.data && typeof result.data === 'object') {
+          bookList = result.data.data || result.data.list || [];
+          total = result.data.total || bookList.length;
+        }
+        
+        totalCount = total;
+        renderTable(bookList);
+        renderPagination();
+      } else {
+        showMessage(result?.message || '加载数据失败', 'error');
+        renderTable([]);
+      }
+    }
+
+    function renderTable(data) {
+      const tbody = document.querySelector('#dataTable tbody');
+      tbody.innerHTML = '';
+      
+      // 添加空值检查
+      if (!data || !Array.isArray(data) || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 20px;">暂无数据</td></tr>';
+        return;
+      }
+      
+      data.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.Isbn || '-'}</td>
+          <td>${item.Title || '-'}</td>
+          <td>${item.Author || '-'}</td>
+          <td>${item.Publisher?.PublisherName || '-'}</td>
+          <td>￥${formatMoney(item.Price || 0)}</td>
+          <td>${item.TotalQuantity || 0} / ${item.AvailableQuantity || 0}</td>
+          <td class="table-actions">
+            <button class="btn btn-primary btn-small" onclick="edit(${item.BookId})">编辑</button>
+            <button class="btn btn-danger btn-small" onclick="del(${item.BookId})">删除</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderPagination() {
+      const pageSize = CONFIG.PAGE_SIZE;
+      const totalPages = Math.ceil(totalCount / pageSize);
+      const container = document.getElementById('pagination');
+      let html = '<div class="pagination">';
+      if (currentPage > 1) {
+        html += `<button class="btn btn-small" onclick="changePage(${currentPage - 1})">上一页</button>`;
+      }
+      html += `<span class="page-info">第 ${currentPage} / ${totalPages} 页 (共 ${totalCount} 条)</span>`;
+      if (currentPage < totalPages) {
+        html += `<button class="btn btn-small" onclick="changePage(${currentPage + 1})">下一页</button>`;
+      }
+      html += '</div>';
+      container.innerHTML = html;
+    }
+
+    function changePage(page) {
+      currentPage = page;
+      showLoading();
+      load().then(() => hideLoading());
+    }
+
+    function search() {
+      currentPage = 1;
+      showLoading();
+      load().then(() => hideLoading());
+    }
+
+    function resetSearch() {
+      document.getElementById('searchTitle').value = '';
+      document.getElementById('searchIsbn').value = '';
+      currentPage = 1;
+      showLoading();
+      load().then(() => hideLoading());
+    }
+
+    function openAddModal() {
+      editingId = null;
+      document.getElementById('modalTitle').textContent = '添加图书';
+      document.getElementById('dataForm').reset();
+      document.getElementById('dataModal').classList.add('show');
+    }
+
+    async function edit(id) {
+      const result = await API.getBook(id);
+      if (result && result.code === 200) {
+        const item = result.data;
+        editingId = id;
+        document.getElementById('modalTitle').textContent = '编辑图书';
+        document.getElementById('isbn').value = item.Isbn;
+        document.getElementById('title').value = item.Title;
+        document.getElementById('author').value = item.Author;
+        document.getElementById('publisherId').value = item.PublisherId;
+        document.getElementById('publishDate').value = item.PublishDate ? item.PublishDate.split('T')[0] : '';
+        document.getElementById('price').value = item.Price || '';
+        document.getElementById('totalQuantity').value = item.TotalQuantity || 0;
+        document.getElementById('dataModal').classList.add('show');
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('dataModal').classList.remove('show');
+      document.getElementById('dataForm').reset();
+      editingId = null;
+    }
+
+    document.getElementById('dataForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = {
+        Isbn: document.getElementById('isbn').value,
+        Title: document.getElementById('title').value,
+        Author: document.getElementById('author').value,
+        PublisherId: parseInt(document.getElementById('publisherId').value),
+         PublishDate: formatDateToRFC3339(document.getElementById('publishDate').value),
+        Price: parseFloat(document.getElementById('price').value) || 0,
+        TotalQuantity: parseInt(document.getElementById('totalQuantity').value)
+      };
+      showLoading();
+      let result;
+      if (editingId) {
+        result = await API.updateBook(editingId, data);
+      } else {
+        result = await API.addBook(data);
+      }
+      hideLoading();
+      if (result && result.code === 200) {
+        showMessage(editingId ? '修改成功' : '添加成功', 'success');
+        closeModal();
+        load();
+      } else {
+        showMessage(result?.message || '操作失败', 'error');
+      }
+    });
+
+    async function del(id) {
+      if (!confirm('确定要删除吗？')) return;
+      showLoading();
+      const result = await API.deleteBook(id);
+      hideLoading();
+      if (result && result.code === 200) {
+        showMessage('删除成功', 'success');
+        load();
+      }
+    }
+
+    async function logout() {
+      if (confirm('确定要登出吗？')) {
+        await API.logout();
+        clearToken();
+        window.location.href = '../index.html';
+      }
+    }
+
+    document.getElementById('dataModal').addEventListener('click', (e) => {
+      if (e.target.id === 'dataModal') closeModal();
+    });
+
+    init();
+  </script>
+</body>
+</html>
